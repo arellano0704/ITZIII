@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>I Love You Itzi ❤️</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #060407;
+    color: #f4edf2;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+    overflow: hidden;
+    user-select: none;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #title-banner {
+    position: fixed;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    pointer-events: none;
+    text-align: center;
+    padding: 8px 22px;
+    border-radius: 20px;
+    background: rgba(14, 10, 18, 0.58);
+    border: 1px solid rgba(255, 165, 205, 0.25);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    max-width: 92vw;
+  }
+  #hero-title {
+    font-size: clamp(18px, 2.5vw, 30px);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+    text-shadow: 0 0 18px rgba(255, 105, 165, 0.55);
+  }
+  #hero-love-word {
+    color: #ff9ec7;
+    transition: opacity 0.22s ease;
+  }
+  #hero-heart {
+    display: inline-block;
+    filter: drop-shadow(0 0 10px rgba(255, 65, 125, 0.8));
+  }
+  #hero-lang {
+    margin-top: 2px;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #cfa9bf;
+  }
+  #hud {
+    position: fixed;
+    top: 20px;
+    left: 24px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9e7f93;
+    margin-bottom: 2px;
+  }
+  .counter {
+    font-size: 28px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 14px;
+  }
+  .counter span {
+    font-size: 13px;
+    font-weight: 400;
+    color: #7d6675;
+  }
+  #controls {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    z-index: 10;
+    background: rgba(18, 12, 17, 0.78);
+    border: 1px solid rgba(255, 160, 198, 0.22);
+    padding: 8px 14px;
+    border-radius: 999px;
+    backdrop-filter: blur(8px);
+  }
+  button {
+    background: transparent;
+    border: none;
+    color: #b597aa;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 999px;
+    transition: all 0.2s;
+  }
+  button.active, button:hover {
+    color: #fff;
+    background: rgba(235, 95, 152, 0.28);
+  }
+  #quote-box {
+    position: fixed;
+    bottom: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  #phrase {
+    font-size: 18px;
+    color: #ffb8d6;
+    text-shadow: 0 0 16px rgba(255, 110, 170, 0.55);
+  }
+  #lang-tag {
+    font-size: 11px;
+    color: #8f7284;
+    margin-top: 3px;
+  }
+</style>
+</head>
+<body>
+<div id="title-banner">
+  <div id="hero-title">
+    <span id="hero-love-word">I LOVE YOU</span> ITZI<span id="hero-heart">❤️</span>
+  </div>
+  <div id="hero-lang">English</div>
+</div>
+
+<div id="hud">
+  <div class="label">sentences</div>
+  <div class="counter"><b id="sent-count">0</b> <span>/ 22,186</span></div>
+  <div class="label">languages</div>
+  <div class="counter"><b id="lang-count">0</b> <span>/ 117</span></div>
+</div>
+
+<div id="quote-box">
+  <div id="phrase">Te amo</div>
+  <div id="lang-tag">Spanish</div>
+</div>
+
+<div id="controls">
+  <button data-stage="bud" class="active">● bud</button>
+  <button data-stage="stem">● stem</button>
+  <button data-stage="bloom">● bloom</button>
+  <button data-stage="quote">● quote</button>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const PHRASES = [
+  { lang: "English", text: "I love you" },
+  { lang: "Spanish", text: "Te amo" },
+  { lang: "French", text: "Je t'aime" },
+  { lang: "Italian", text: "Ti amo" },
+  { lang: "Portuguese", text: "Eu te amo" },
+  { lang: "German", text: "Ich liebe dich" },
+  { lang: "Japanese", text: "愛してる" },
+  { lang: "Korean", text: "사랑해" },
+  { lang: "Mandarin", text: "我爱你" },
+  { lang: "Arabic", text: "أحبك" },
+  { lang: "Hindi", text: "मैं तुमसे प्यार करता हूँ" },
+  { lang: "Russian", text: "Я тебя люблю" },
+  { lang: "Quechua", text: "Munakuyki" },
+  { lang: "Guarani", text: "Rohayhu" },
+  { lang: "Samoan", text: "Ou te alofa ia te oe" },
+  { lang: "Tongan", text: "Oku ou ofa atu" },
+  { lang: "Fijian", text: "Au domoni iko" },
+  { lang: "Haitian Creole", text: "Mwen renmen ou" },
+  { lang: "Swahili", text: "Nakupenda" },
+  { lang: "Greek", text: "Σ' αγαπώ" },
+  { lang: "Turkish", text: "Seni seviyorum" },
+  { lang: "Tagalog", text: "Mahal kita" },
+  { lang: "Vietnamese", text: "Anh yêu em" },
+  { lang: "Polish", text: "Kocham cię" },
+  { lang: "Dutch", text: "Ik hou van jou" },
+  { lang: "Swedish", text: "Jag älskar dig" },
+  { lang: "Norwegian", text: "Jeg elsker deg" },
+  { lang: "Finnish", text: "Minä rakastan sinua" },
+  { lang: "Irish", text: "Tá grá agam duit" },
+  { lang: "Hawaiian", text: "Aloha au iā ʻoe" }
+];
+
+const LOVE_WORDS = [
+  { lang: "English", word: "I LOVE YOU" },
+  { lang: "Spanish", word: "TE AMO" },
+  { lang: "French", word: "JE T'AIME" },
+  { lang: "Italian", word: "TI AMO" },
+  { lang: "Portuguese", word: "EU TE AMO" },
+  { lang: "German", word: "ICH LIEBE DICH" },
+  { lang: "Japanese", word: "愛してる" },
+  { lang: "Korean", word: "사랑해" },
+  { lang: "Mandarin", word: "我爱你" },
+  { lang: "Arabic", word: "أحبك" },
+  { lang: "Russian", word: "Я ТЕБЯ ЛЮБЛЮ" },
+  { lang: "Greek", word: "Σ' ΑΓΑΠΩ" },
+  { lang: "Turkish", word: "SENİ SEVİYORUM" },
+  { lang: "Tagalog", word: "MAHAL KITA" },
+  { lang: "Swahili", word: "NAKUPENDA" }
+];
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050611);
+scene.fog = new THREE.FogExp2(0x070918, 0.0085);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 260);
+camera.position.set(0, 4.4, 14.2);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, -0.2, -1.0);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.4;
+controls.maxPolarAngle = Math.PI * 0.52;
+
+function getFieldHeight(fx, fz) {
+  const distFromCenter = Math.hypot(fx, fz);
+  const hill =
+    Math.sin(fx * 0.09) * Math.cos(fz * 0.09) * 1.25 +
+    Math.sin(fx * 0.045 + fz * 0.035) * 1.75 +
+    Math.max(0, (distFromCenter - 16) * 0.035);
+  return -3.45 + hill;
+}
+
+// --- FONDO: ESTRELLAS EN TODA LA BÓVEDA, LUNA VISIBLE Y CAMPO 360° ---
+const bgGroup = new THREE.Group();
+scene.add(bgGroup);
+
+const STAR_COUNT = 2200;
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(STAR_COUNT * 3);
+const starPhase = new Float32Array(STAR_COUNT);
+
+for (let s = 0; s < STAR_COUNT; s++) {
+  const theta = ((s * 2.399963229728653) % (Math.PI * 2));
+  const phi = Math.acos(1 - (2 * ((s + 0.5) / STAR_COUNT)) * 0.75);
+  const dist = 55 + ((s * 37) % 35);
+
+  starPos[s * 3]     = dist * Math.sin(phi) * Math.cos(theta);
+  starPos[s * 3 + 1] = Math.max(2.0, dist * Math.cos(phi));
+  starPos[s * 3 + 2] = dist * Math.sin(phi) * Math.sin(theta);
+  starPhase[s]       = (s * 1.73) % (Math.PI * 2);
+}
+starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+starGeo.setAttribute("aPhase", new THREE.BufferAttribute(starPhase, 1));
+
+const starMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `
+    attribute float aPhase;
+    uniform float uTime;
+    varying float vTwinkle;
+    void main() {
+      vTwinkle = 0.55 + 0.45 * sin(uTime * 2.2 + aPhase);
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = clamp(130.0 / -mvPosition.z, 1.5, 4.5);
+      gl_Position = projectionMatrix * mvPosition;
+    }
+  `,
+  fragmentShader: `
+    varying float vTwinkle;
+    void main() {
+      float d = length(gl_PointCoord - vec2(0.5));
+      if (d > 0.5) discard;
+      float alpha = smoothstep(0.5, 0.05, d) * vTwinkle;
+      gl_FragColor = vec4(0.92, 0.95, 1.0, alpha);
+    }
+  `,
+  transparent: true,
+  depthWrite: false
+});
+bgGroup.add(new THREE.Points(starGeo, starMat));
+
+const moonCanvas = document.createElement("canvas");
+moonCanvas.width = 256;
+moonCanvas.height = 256;
+const mCtx = moonCanvas.getContext("2d");
+const moonGrad = mCtx.createRadialGradient(128, 128, 16, 128, 128, 124);
+moonGrad.addColorStop(0.0, "rgba(255, 252, 232, 1.0)");
+moonGrad.addColorStop(0.45, "rgba(248, 240, 205, 0.98)");
+moonGrad.addColorStop(0.62, "rgba(215, 226, 255, 0.30)");
+moonGrad.addColorStop(1.0, "rgba(215, 226, 255, 0.0)");
+mCtx.fillStyle = moonGrad;
+mCtx.fillRect(0, 0, 256, 256);
+
+mCtx.fillStyle = "rgba(180, 174, 148, 0.25)";
+mCtx.beginPath(); mCtx.arc(104, 110, 15, 0, Math.PI * 2); mCtx.fill();
+mCtx.beginPath(); mCtx.arc(148, 136, 20, 0, Math.PI * 2); mCtx.fill();
+mCtx.beginPath(); mCtx.arc(122, 158, 10, 0, Math.PI * 2); mCtx.fill();
+
+const moonTex = new THREE.CanvasTexture(moonCanvas);
+const moonMat = new THREE.SpriteMaterial({
+  map: moonTex,
+  transparent: true,
+  depthWrite: false,
+  fog: false
+});
+const moonSprite = new THREE.Sprite(moonMat);
+moonSprite.position.set(11.5, 9.8, -36);
+moonSprite.scale.set(10.5, 10.5, 1);
+bgGroup.add(moonSprite);
+
+const fieldGeo = new THREE.PlaneGeometry(180, 180, 96, 96);
+fieldGeo.rotateX(-Math.PI / 2);
+const posAttr = fieldGeo.attributes.position;
+for (let k = 0; k < posAttr.count; k++) {
+  posAttr.setY(k, getFieldHeight(posAttr.getX(k), posAttr.getZ(k)));
+}
+fieldGeo.computeVertexNormals();
+
+const fieldMat = new THREE.MeshBasicMaterial({
+  color: 0x0b1714,
+  transparent: true,
+  opacity: 0.94
+});
+bgGroup.add(new THREE.Mesh(fieldGeo, fieldMat));
+
+const GRASS_COUNT = 900;
+const grassGeo = new THREE.BufferGeometry();
+const grassPos = new Float32Array(GRASS_COUNT * 3);
+for (let g = 0; g < GRASS_COUNT; g++) {
+  const gx = (((g * 0.61803398875) % 1) - 0.5) * 56;
+  const gz = (((g * 0.38196601125) % 1) - 0.5) * 56;
+  grassPos[g * 3]     = gx;
+  grassPos[g * 3 + 1] = getFieldHeight(gx, gz) + 0.15;
+  grassPos[g * 3 + 2] = gz;
+}
+grassGeo.setAttribute("position", new THREE.BufferAttribute(grassPos, 3));
+const grassMat = new THREE.PointsMaterial({
+  color: 0x2c6e49,
+  size: 0.16,
+  transparent: true,
+  opacity: 0.75,
+  depthWrite: false
+});
+bgGroup.add(new THREE.Points(grassGeo, grassMat));
+
+// --- FLOR PRINCIPAL + CAMPO 360° REPLETO DE FLORES DE COLORES ---
+function createTextAtlas() {
+  const cols = 4, rows = 8;
+  const cellW = 256, cellH = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = cols * cellW;
+  canvas.height = rows * cellH;
+  const ctx = canvas.getContext("2d");
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  for (let i = 0; i < cols * rows; i++) {
+    const item = PHRASES[i % PHRASES.length];
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = col * cellW + cellW / 2;
+    const y = row * cellH + cellH / 2;
+
+    ctx.font = "700 24px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = "rgba(255, 255, 255, 1.0)";
+    ctx.fillText(item.text, x, y);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return { tex, cols, rows };
+}
+
+const atlas = createTextAtlas();
+
+const MAIN_SENTENCES = 22186;
+const MAIN_STEM = 1400;
+const MAIN_PETALS = MAIN_SENTENCES - MAIN_STEM;
+
+const COLOR_PALETTES = [
+  { inner: 0xff2a7a, mid: 0xff77ad, outer: 0xe64d88 },
+  { inner: 0x9d4edd, mid: 0xc77dff, outer: 0x7b2cbf },
+  { inner: 0x3a86ff, mid: 0x72efdd, outer: 0x4895ef },
+  { inner: 0xff9e00, mid: 0xffbd00, outer: 0xf77f00 },
+  { inner: 0xff5400, mid: 0xff8500, outer: 0xff6d00 },
+  { inner: 0xf72585, mid: 0xff9ebb, outer: 0xb5179e }
+];
+
+const FIELD_FLOWERS = [];
+for (let f = 0; f < 110; f++) {
+  const r1 = ((f * 0.7548776662466927) % 1);
+  const r2 = ((f * 0.5698402909980532) % 1);
+  const r3 = ((f * 0.61803398875) % 1);
+
+  const angle = r1 * Math.PI * 2;
+  const radius = 3.2 + Math.pow(r2, 0.75) * 18.5;
+  const fx = Math.cos(angle) * radius;
+  const fz = Math.sin(angle) * radius;
+
+  const depthFactor = Math.max(0.34, Math.min(0.60, 0.56 - (radius / 24) * 0.20));
+  FIELD_FLOWERS.push({
+    x: fx,
+    z: fz,
+    scale: depthFactor * (0.85 + r3 * 0.3),
+    rotY: r3 * Math.PI * 2,
+    pal: f % COLOR_PALETTES.length
+  });
+}
+
+const PER_FIELD_FLOWER = 420;
+const PER_FIELD_STEM = 38;
+const PER_FIELD_PETALS = PER_FIELD_FLOWER - PER_FIELD_STEM;
+const TOTAL_INSTANCES = MAIN_SENTENCES + FIELD_FLOWERS.length * PER_FIELD_FLOWER;
+
+const baseGeo = new THREE.PlaneGeometry(0.30, 0.08);
+const geometry = new THREE.InstancedBufferGeometry();
+geometry.index = baseGeo.index;
+geometry.attributes.position = baseGeo.attributes.position;
+geometry.attributes.uv = baseGeo.attributes.uv;
+
+const bloomPos = new Float32Array(TOTAL_INSTANCES * 3);
+const budPos   = new Float32Array(TOTAL_INSTANCES * 3);
+const quotePos = new Float32Array(TOTAL_INSTANCES * 3);
+const rotQuat  = new Float32Array(TOTAL_INSTANCES * 4);
+const tileUV   = new Float32Array(TOTAL_INSTANCES * 2);
+const colors   = new Float32Array(TOTAL_INSTANCES * 3);
+
+const dummy = new THREE.Object3D();
+const cInner = new THREE.Color(0xff1c6b);
+const cMid   = new THREE.Color(0xff6ba3);
+const cOuter = new THREE.Color(0xe34b86);
+const cStemDark  = new THREE.Color(0x276e3b);
+const cStemLight = new THREE.Color(0x63cc80);
+const pInner = new THREE.Color();
+const pMid   = new THREE.Color();
+const pOuter = new THREE.Color();
+const tmpCol = new THREE.Color();
+
+const PETAL_SPECS = [
+  { tier: 0, angle: 0.0,                      widthScale: 0.72, lenScale: 0.80, tiltBase: 0.14, tiltSpread: 0.42, yLift: 0.20, dropTip: 0.08 },
+  { tier: 0, angle: (Math.PI * 2) / 3,        widthScale: 0.72, lenScale: 0.80, tiltBase: 0.14, tiltSpread: 0.42, yLift: 0.20, dropTip: 0.08 },
+  { tier: 0, angle: (Math.PI * 4) / 3,        widthScale: 0.72, lenScale: 0.80, tiltBase: 0.14, tiltSpread: 0.42, yLift: 0.20, dropTip: 0.08 },
+
+  { tier: 1, angle: 0.35,                     widthScale: 0.90, lenScale: 0.94, tiltBase: 0.30, tiltSpread: 0.68, yLift: 0.05, dropTip: 0.35 },
+  { tier: 1, angle: 0.35 + Math.PI * 0.5,     widthScale: 0.90, lenScale: 0.94, tiltBase: 0.30, tiltSpread: 0.68, yLift: 0.05, dropTip: 0.35 },
+  { tier: 1, angle: 0.35 + Math.PI,           widthScale: 0.90, lenScale: 0.94, tiltBase: 0.30, tiltSpread: 0.68, yLift: 0.05, dropTip: 0.35 },
+  { tier: 1, angle: 0.35 + Math.PI * 1.5,     widthScale: 0.90, lenScale: 0.94, tiltBase: 0.30, tiltSpread: 0.68, yLift: 0.05, dropTip: 0.35 },
+
+  { tier: 2, angle: 0.15,                     widthScale: 1.06, lenScale: 1.06, tiltBase: 0.48, tiltSpread: 0.95, yLift: -0.10, dropTip: 0.68 },
+  { tier: 2, angle: 0.15 + (Math.PI * 2) / 5, widthScale: 1.06, lenScale: 1.06, tiltBase: 0.48, tiltSpread: 0.95, yLift: -0.10, dropTip: 0.68 },
+  { tier: 2, angle: 0.15 + (Math.PI * 4) / 5, widthScale: 1.06, lenScale: 1.06, tiltBase: 0.48, tiltSpread: 0.95, yLift: -0.10, dropTip: 0.68 },
+  { tier: 2, angle: 0.15 + (Math.PI * 6) / 5, widthScale: 1.06, lenScale: 1.06, tiltBase: 0.48, tiltSpread: 0.95, yLift: -0.10, dropTip: 0.68 },
+  { tier: 2, angle: 0.15 + (Math.PI * 8) / 5, widthScale: 1.06, lenScale: 1.06, tiltBase: 0.48, tiltSpread: 0.95, yLift: -0.10, dropTip: 0.68 }
+];
+
+const NUM_PETALS = PETAL_SPECS.length;
+
+function evalPetalPoint(u, v, spec) {
+  const widthProfile = Math.pow(Math.sin(Math.pow(u, 0.72) * Math.PI * 0.96), 0.62);
+  const maxWidth = 1.38 * spec.widthScale;
+  const localX = v * maxWidth * widthProfile;
+
+  const petalLen = 3.25 * spec.lenScale;
+  const sDist = u * petalLen;
+
+  const tiltAngle = spec.tiltBase + Math.pow(u, 1.25) * spec.tiltSpread;
+  const cupDepth = (1.0 - v * v) * (0.34 + 0.06 * spec.tier) * Math.sin(u * Math.PI);
+  const tipWave = Math.sin(v * Math.PI) * 0.07 * Math.pow(u, 2.0);
+
+  const localY = Math.sin(sDist * 0.42) * 2.1 - Math.pow(u, 1.7) * spec.dropTip + tipWave + spec.yLift;
+  const localZ = 0.22 + Math.pow(u, 1.2) * (2.35 * spec.lenScale) * Math.sin(tiltAngle) + cupDepth;
+
+  const cosA = Math.cos(spec.angle);
+  const sinA = Math.sin(spec.angle);
+
+  const wx = cosA * localZ - sinA * localX;
+  const wy = -0.65 + localY;
+  const wz = sinA * localZ + cosA * localX;
+
+  return { x: wx, y: wy, z: wz };
+}
+
+function buildFlowerPart(k, totalPetals, petalCount, stemCount, leafThreshold, transformFn, colSet) {
+  if (k < petalCount) {
+    const perPetal = Math.floor(petalCount / totalPetals);
+    const petalIdx = Math.min(totalPetals - 1, Math.floor(k / perPetal));
+    const localIdx = k - petalIdx * perPetal;
+    const spec = PETAL_SPECS[petalIdx];
+
+    const u = Math.pow(((localIdx * 0.7548776662466927) % 1), 0.78);
+    const v = (((localIdx * 0.5698402909980532 + petalIdx * 0.37) % 1) - 0.5) * 2.0;
+
+    const p = evalPetalPoint(u, v, spec);
+    const budSpec = {
+      tier: spec.tier,
+      angle: spec.angle,
+      widthScale: 0.45 + spec.tier * 0.08,
+      lenScale: 0.88,
+      tiltBase: 0.04,
+      tiltSpread: 0.14,
+      yLift: 0.12 - spec.tier * 0.05,
+      dropTip: 0.02
+    };
+    const budP = evalPetalPoint(u, v * 0.65, budSpec);
+
+    const eps = 0.025;
+    const pu = evalPetalPoint(Math.min(1, u + eps), v, spec);
+    const pv = evalPetalPoint(u, Math.min(1, Math.max(-1, v + eps)), spec);
+
+    const dux = pu.x - p.x, duy = pu.y - p.y, duz = pu.z - p.z;
+    const dvx = pv.x - p.x, dvy = pv.y - p.y, dvz = pv.z - p.z;
+
+    let nx = duy * dvz - duz * dvy;
+    let ny = duz * dvx - dux * dvz;
+    let nz = dux * dvy - duy * dvx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+
+    dummy.position.set(p.x, p.y, p.z);
+    dummy.lookAt(p.x + nx, p.y + ny, p.z + nz);
+
+    if (spec.tier === 0) {
+      tmpCol.lerpColors(colSet.inner, colSet.mid, u);
+    } else if (spec.tier === 1) {
+      tmpCol.lerpColors(colSet.mid, colSet.outer, u * 0.7);
+    } else {
+      tmpCol.lerpColors(colSet.mid, colSet.outer, 0.35 + u * 0.65);
+    }
+    const edgeBoost = 0.78 + 0.22 * (1.0 - Math.abs(v));
+
+    const tb = transformFn(p.x, p.y, p.z);
+    const tu = transformFn(budP.x * 0.55, budP.y - 0.1, budP.z * 0.55);
+
+    return {
+      bx: tb.x, by: tb.y, bz: tb.z,
+      ux: tu.x, uy: tu.y, uz: tu.z,
+      qx: dummy.quaternion.x, qy: dummy.quaternion.y, qz: dummy.quaternion.z, qw: dummy.quaternion.w,
+      r: tmpCol.r * edgeBoost, g: tmpCol.g * edgeBoost, b: tmpCol.b * edgeBoost
+    };
+  } else {
+    const sIdx = k - petalCount;
+    const isLeaf = sIdx >= leafThreshold;
+    let sx = 0, sy = 0, sz = 0, colorT = 0.4;
+
+    if (!isLeaf) {
+      const tStem = sIdx / Math.max(1, leafThreshold);
+      const theta = ((sIdx * 2.399963229728653) % (Math.PI * 2));
+      const rStem = 0.14 + (1.0 - tStem) * 0.05;
+      sy = -0.75 - tStem * 2.4;
+      sx = Math.cos(theta) * rStem;
+      sz = Math.sin(theta) * rStem;
+      colorT = 0.25 + 0.45 * (1.0 - tStem);
+
+      dummy.position.set(sx, sy, sz);
+      dummy.lookAt(sx * 2.0, sy + 0.2, sz * 2.0);
+    } else {
+      const lIdx = sIdx - leafThreshold;
+      const side = lIdx % 2 === 0 ? 1 : -1;
+      const lt = Math.pow(((Math.floor(lIdx / 2) * 0.7548776662466927) % 1), 0.78);
+      const lw = ((((Math.floor(lIdx / 2) * 0.5698402909980532) % 1) - 0.5) * 2.0);
+
+      const leafWidth = 0.36 * Math.sin(lt * Math.PI);
+      const leafReach = lt * 1.25;
+      const leafArch = Math.sin(lt * Math.PI * 0.85) * 0.35 - Math.pow(lt, 1.5) * 0.25;
+
+      const baseLeafY = side === 1 ? -1.85 : -2.35;
+      sx = side * (0.12 + leafReach);
+      sy = baseLeafY + leafArch + lw * 0.08 * lt;
+      sz = lw * leafWidth;
+      colorT = 0.45 + 0.55 * lt;
+
+      dummy.position.set(sx, sy, sz);
+      dummy.lookAt(sx + side * 0.4, sy + 1.2, sz + 0.3);
+    }
+
+    tmpCol.lerpColors(cStemDark, cStemLight, colorT);
+    const tb = transformFn(sx, sy, sz);
+
+    return {
+      bx: tb.x, by: tb.y, bz: tb.z,
+      ux: tb.x, uy: tb.y, uz: tb.z,
+      qx: dummy.quaternion.x, qy: dummy.quaternion.y, qz: dummy.quaternion.z, qw: dummy.quaternion.w,
+      r: tmpCol.r, g: tmpCol.g, b: tmpCol.b
+    };
+  }
+}
+
+const mainColSet = { inner: cInner, mid: cMid, outer: cOuter };
+const mainPetalData = [];
+for (let k = 0; k < MAIN_PETALS; k++) {
+  mainPetalData.push(buildFlowerPart(k, NUM_PETALS, MAIN_PETALS, MAIN_STEM, 860, (x, y, z) => ({ x, y, z }), mainColSet));
+}
+
+const mainStemData = [];
+for (let s = 0; s < MAIN_STEM; s++) {
+  mainStemData.push(buildFlowerPart(MAIN_PETALS + s, NUM_PETALS, MAIN_PETALS, MAIN_STEM, 860, (x, y, z) => ({ x, y, z }), mainColSet));
+}
+
+let pCursor = 0;
+let sCursor = 0;
+const stemStride = Math.floor(MAIN_SENTENCES / MAIN_STEM);
+
+for (let i = 0; i < MAIN_SENTENCES; i++) {
+  const tile = i % (atlas.cols * atlas.rows);
+  tileUV[i * 2]     = (tile % atlas.cols) / atlas.cols;
+  tileUV[i * 2 + 1] = Math.floor(tile / atlas.cols) / atlas.rows;
+
+  const ht = (i / MAIN_SENTENCES) * Math.PI * 2;
+  const hx = 16 * Math.pow(Math.sin(ht), 3) * 0.24;
+  const hy = (13 * Math.cos(ht) - 5 * Math.cos(2 * ht) - 2 * Math.cos(3 * ht) - Math.cos(4 * ht)) * 0.24 + 0.5;
+  const hz = ((i % 40) - 20) * 0.04;
+  quotePos[i * 3]     = hx;
+  quotePos[i * 3 + 1] = hy;
+  quotePos[i * 3 + 2] = hz;
+
+  const useStem = sCursor < mainStemData.length && ((i % stemStride === 0) || pCursor >= mainPetalData.length);
+  const item = useStem ? mainStemData[sCursor++] : mainPetalData[pCursor++];
+
+  bloomPos[i * 3]     = item.bx;
+  bloomPos[i * 3 + 1] = item.by;
+  bloomPos[i * 3 + 2] = item.bz;
+
+  budPos[i * 3]     = item.ux;
+  budPos[i * 3 + 1] = item.uy;
+  budPos[i * 3 + 2] = item.uz;
+
+  rotQuat[i * 4]     = item.qx;
+  rotQuat[i * 4 + 1] = item.qy;
+  rotQuat[i * 4 + 2] = item.qz;
+  rotQuat[i * 4 + 3] = item.qw;
+
+  colors[i * 3]     = item.r;
+  colors[i * 3 + 1] = item.g;
+  colors[i * 3 + 2] = item.b;
+}
+
+let cursor = MAIN_SENTENCES;
+FIELD_FLOWERS.forEach((fCfg, fIdx) => {
+  const pal = COLOR_PALETTES[fCfg.pal % COLOR_PALETTES.length];
+  pInner.setHex(pal.inner);
+  pMid.setHex(pal.mid);
+  pOuter.setHex(pal.outer);
+  const fColSet = { inner: pInner, mid: pMid, outer: pOuter };
+
+  const groundY = getFieldHeight(fCfg.x, fCfg.z);
+  const baseY = groundY + 1.55 * fCfg.scale;
+  const cosR = Math.cos(fCfg.rotY);
+  const sinR = Math.sin(fCfg.rotY);
+
+  const xform = (lx, ly, lz) => {
+    const sx = lx * fCfg.scale;
+    const sy = ly * fCfg.scale;
+    const sz = lz * fCfg.scale;
+    return {
+      x: fCfg.x + (cosR * sx - sinR * sz),
+      y: baseY + sy,
+      z: fCfg.z + (sinR * sx + cosR * sz)
+    };
+  };
+
+  for (let m = 0; m < PER_FIELD_FLOWER; m++) {
+    const item = buildFlowerPart(m, NUM_PETALS, PER_FIELD_PETALS, PER_FIELD_STEM, 25, xform, fColSet);
+    const tile = (cursor + fIdx * 11) % (atlas.cols * atlas.rows);
+
+    tileUV[cursor * 2]     = (tile % atlas.cols) / atlas.cols;
+    tileUV[cursor * 2 + 1] = Math.floor(tile / atlas.cols) / atlas.rows;
+
+    bloomPos[cursor * 3]     = item.bx;
+    bloomPos[cursor * 3 + 1] = item.by;
+    bloomPos[cursor * 3 + 2] = item.bz;
+
+    budPos[cursor * 3]     = item.ux;
+    budPos[cursor * 3 + 1] = item.uy;
+    budPos[cursor * 3 + 2] = item.uz;
+
+    const aRing = ((m + fIdx * 197) / PER_FIELD_FLOWER) * Math.PI * 2;
+    const rRing = 5.5 + ((m * 13) % 10) * 0.35;
+    quotePos[cursor * 3]     = Math.cos(aRing) * rRing;
+    quotePos[cursor * 3 + 1] = Math.sin(aRing) * rRing * 0.7 + 0.5;
+    quotePos[cursor * 3 + 2] = ((m % 20) - 10) * 0.25;
+
+    rotQuat[cursor * 4]     = item.qx;
+    rotQuat[cursor * 4 + 1] = item.qy;
+    rotQuat[cursor * 4 + 2] = item.qz;
+    rotQuat[cursor * 4 + 3] = item.qw;
+
+    colors[cursor * 3]     = item.r * 1.05;
+    colors[cursor * 3 + 1] = item.g * 1.05;
+    colors[cursor * 3 + 2] = item.b * 1.05;
+
+    cursor++;
+  }
+});
+
+geometry.setAttribute("aBloomPos", new THREE.InstancedBufferAttribute(bloomPos, 3));
+geometry.setAttribute("aBudPos",   new THREE.InstancedBufferAttribute(budPos, 3));
+geometry.setAttribute("aQuotePos", new THREE.InstancedBufferAttribute(quotePos, 3));
+geometry.setAttribute("aQuat",     new THREE.InstancedBufferAttribute(rotQuat, 4));
+geometry.setAttribute("aTileUV",   new THREE.InstancedBufferAttribute(tileUV, 2));
+geometry.setAttribute("aColor",    new THREE.InstancedBufferAttribute(colors, 3));
+
+const material = new THREE.ShaderMaterial({
+  uniforms: {
+    uAtlas: { value: atlas.tex },
+    uGrid: { value: new THREE.Vector2(1 / atlas.cols, 1 / atlas.rows) },
+    uTime: { value: 0 },
+    uMorph: { value: 0.0 },
+    uProgress: { value: 0.0 },
+    uTotal: { value: TOTAL_INSTANCES }
+  },
+  vertexShader: `
+    attribute vec3 aBloomPos;
+    attribute vec3 aBudPos;
+    attribute vec3 aQuotePos;
+    attribute vec4 aQuat;
+    attribute vec2 aTileUV;
+    attribute vec3 aColor;
+
+    uniform float uTime;
+    uniform float uMorph;
+    uniform float uProgress;
+    uniform float uTotal;
+
+    varying vec2 vUv;
+    varying vec3 vColor;
+    varying float vVisible;
+
+    vec3 applyQuat(vec3 v, vec4 q) {
+      return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+    }
+
+    void main() {
+      float idxNorm = float(gl_InstanceID) / uTotal;
+      vVisible = step(idxNorm, uProgress);
+
+      vec3 targetPos;
+      if (uMorph <= 1.0) {
+        targetPos = mix(aBudPos, aBloomPos, smoothstep(0.0, 1.0, uMorph));
+      } else {
+        targetPos = mix(aBloomPos, aQuotePos, smoothstep(1.0, 2.0, uMorph));
+      }
+
+      float wave = sin(uTime * 1.4 + targetPos.x * 0.7 + targetPos.z * 0.7) * 0.03;
+      targetPos.y += wave;
+
+      vec3 rotated = applyQuat(position, aQuat);
+      vec3 worldPos = targetPos + rotated;
+
+      vUv = aTileUV + uv * vec2(0.25, 0.125);
+      vColor = aColor;
+
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(worldPos, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D uAtlas;
+    varying vec2 vUv;
+    varying vec3 vColor;
+    varying float vVisible;
+
+    void main() {
+      if (vVisible < 0.5) discard;
+      vec4 texel = texture2D(uAtlas, vUv);
+      if (texel.a < 0.35) discard;
+      gl_FragColor = vec4(vColor * (0.65 + texel.rgb * 0.7), texel.a * 0.88);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+
+const flowerMesh = new THREE.Mesh(geometry, material);
+flowerMesh.frustumCulled = false;
+scene.add(flowerMesh);
+
+let targetMorph = 0.0;
+let currentMorph = 0.0;
+let userOverrodeStage = false;
+let autoOpenTriggered = false;
+let startTime = performance.now();
+
+const sentEl = document.getElementById("sent-count");
+const langEl = document.getElementById("lang-count");
+const phraseEl = document.getElementById("phrase");
+const langTagEl = document.getElementById("lang-tag");
+const heroLoveWordEl = document.getElementById("hero-love-word");
+const heroLangEl = document.getElementById("hero-lang");
+const stageButtons = document.querySelectorAll("#controls button");
+
+function setActiveButton(stageName) {
+  stageButtons.forEach(b => b.classList.toggle("active", b.dataset.stage === stageName));
+}
+
+stageButtons.forEach(btn => {
+  btn.addEventListener("click", () => {
+    userOverrodeStage = true;
+    const st = btn.dataset.stage;
+    setActiveButton(st);
+    if (st === "bud")   { targetMorph = 0.0; }
+    if (st === "stem")  { targetMorph = 0.35; }
+    if (st === "bloom") { targetMorph = 1.0; }
+    if (st === "quote") { targetMorph = 2.0; }
+  });
+});
+
+let loveWordIndex = 0;
+setInterval(() => {
+  loveWordIndex = (loveWordIndex + 1) % LOVE_WORDS.length;
+  heroLoveWordEl.style.opacity = "0";
+  setTimeout(() => {
+    heroLoveWordEl.textContent = LOVE_WORDS[loveWordIndex].word;
+    heroLangEl.textContent = LOVE_WORDS[loveWordIndex].lang;
+    heroLoveWordEl.style.opacity = "1";
+  }, 140);
+}, 1600);
+
+let phraseIndex = 0;
+setInterval(() => {
+  phraseIndex = (phraseIndex + 1) % PHRASES.length;
+  phraseEl.textContent = PHRASES[phraseIndex].text;
+  langTagEl.textContent = PHRASES[phraseIndex].lang;
+}, 1800);
+
+window.addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const elapsed = (now - startTime) * 0.001;
+  const buildProgress = Math.min(elapsed / 2.8, 1.0);
+
+  if (!userOverrodeStage && !autoOpenTriggered && elapsed > 1.4) {
+    autoOpenTriggered = true;
+    targetMorph = 1.0;
+    setActiveButton("bloom");
+  }
+
+  currentMorph += (targetMorph - currentMorph) * 0.014;
+  starMat.uniforms.uTime.value = elapsed;
+  material.uniforms.uTime.value = elapsed;
+  material.uniforms.uMorph.value = currentMorph;
+  material.uniforms.uProgress.value = buildProgress;
+
+  sentEl.textContent = Math.floor(buildProgress * MAIN_SENTENCES).toLocaleString("en-US");
+  langEl.textContent = Math.floor(buildProgress * 117);
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate(performance.now());
+</script>
+</body>
+</html>
